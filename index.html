@@ -71,7 +71,7 @@
         <button class="btn secondary small" style="width:100%" onclick="logout()">Выйти из аккаунта</button>
         <div class="sidebar-foot">
           <span>PrintDesk</span>
-          <span>Cloud v3</span>
+          <span>Cloud v4</span>
         </div>
       </div>
     </aside>
@@ -242,9 +242,15 @@
             <button class="btn secondary small" onclick="exportHistoryCSV()">📥 Экспорт CSV</button>
           </div>
 
-          <div class="card">
-            <div id="history-list"></div>
+          <div class="inventory-toolbar">
+            <div class="search-box">
+              <span>⌕</span>
+              <input id="history-search" type="search" placeholder="Поиск по модели, катушке или заметкам" oninput="update()">
+            </div>
+            <div class="inventory-count-label" id="history-count-label">0 записей</div>
           </div>
+
+          <div id="history-list"></div>
         </section>
       </div>
     </div>
@@ -1248,13 +1254,26 @@
         }).join('')}</div>`;
       }
 
+      const historySearchVal = (document.getElementById('history-search')?.value || '').trim().toLowerCase();
+      const filteredHistory = history.filter(function(h) {
+        if (!historySearchVal) return true;
+        return `${h.name} ${h.spoolName} ${h.notes} ${h.date}`.toLowerCase().includes(historySearchVal);
+      });
+
+      const historyCountEl = document.getElementById('history-count-label');
+      if (historyCountEl) {
+        historyCountEl.textContent = `${filteredHistory.length} ${pluralRu(filteredHistory.length, 'запись', 'записи', 'записей')}`;
+      }
+
       const historyElement = document.getElementById('history-list');
-      if (!history.length) {
-        historyElement.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📋</div>История печати пока пуста.<br>Выполните первый расчёт и сохраните его.</div>';
+      if (!filteredHistory.length) {
+        historyElement.innerHTML = history.length
+          ? '<div class="empty-state"><div class="empty-state-icon">⌕</div>Ничего не найдено по вашему запросу.</div>'
+          : '<div class="empty-state"><div class="empty-state-icon">📋</div>История печати пока пуста.<br>Выполните первый расчёт и сохраните его.</div>';
         return;
       }
 
-      historyElement.innerHTML = history.map(function(h) {
+      historyElement.innerHTML = `<div class="history-grid">${filteredHistory.map(function(h) {
         let color = h.color || '';
         let spoolName = h.spoolName || '';
         if ((!color || !spoolName) && h.spoolId) {
@@ -1267,20 +1286,47 @@
         if (!color) color = '#666666';
 
         const dots = color.split(',').map(c =>
-          `<span class="color-dot" style="background:${esc(c.trim())}"></span>`
+          `<span class="color-dot" style="background:${esc(c.trim())}; margin-right:5px;"></span>`
         ).join('');
 
+        const rawNotes = h.notes || '';
+        const timeMatch = rawNotes.match(/⏱️\s*Время печати:\s*([^\n]+)/);
+        const printTimeBadge = timeMatch ? `<div class="history-badge">⏱️ ${esc(timeMatch[1].trim())}</div>` : '';
+        const photoBadge = h.photoUrl ? `<div class="history-badge">📷 Фото прикреплено</div>` : '';
+
         return `
-          <div class="history" onclick="openHistory(${h.id})">
-            <button class="delete" onclick="event.stopPropagation(); deleteHistory(${h.id});">🗑️</button>
-            <button class="edit" onclick="event.stopPropagation(); editHistory(${h.id});">✏️</button>
-            <div class="history-title">${esc(h.name)}<span class="history-date">${esc(h.date)}</span></div>
-            <div class="history-info">⚖️ ${Number(h.weight).toFixed(1)} г · 💰 ${Number(h.cost).toFixed(2)} €</div>
-            <div class="history-color">${dots}${spoolName ? esc(spoolName) : 'Цвет не указан'}</div>
-            <div class="history-open">Нажмите, чтобы открыть запись →</div>
-          </div>
+          <article class="history-card" onclick="openHistory(${h.id})">
+            <div>
+              <div class="history-card-top">
+                <div>
+                  <div class="history-card-title">${esc(h.name)}</div>
+                  <div class="history-card-date">${esc(h.date || 'Без даты')}</div>
+                </div>
+                <div class="history-card-actions" onclick="event.stopPropagation()">
+                  <button class="edit" onclick="editHistory(${h.id})" title="Редактировать">✏️</button>
+                  <button class="delete" onclick="deleteHistory(${h.id})" title="Удалить">🗑️</button>
+                </div>
+              </div>
+
+              <div class="history-metrics">
+                <span>Вес: <b>${Number(h.weight).toFixed(1)} г</b></span>
+                <span>Себестоимость: <b>${Number(h.cost).toFixed(2)} €</b></span>
+              </div>
+
+              <div class="history-spools-line">${dots}<span>${spoolName ? esc(spoolName) : 'Цвет не указан'}</span></div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                ${printTimeBadge}
+                ${photoBadge}
+              </div>
+            </div>
+
+            <div class="history-card-footer" onclick="event.stopPropagation()">
+              <button type="button" class="btn secondary" onclick="openHistory(${h.id})">Открыть</button>
+              <button type="button" class="btn secondary" onclick="editHistory(${h.id})">Изменить</button>
+            </div>
+          </article>
         `;
-      }).join('');
+      }).join('')}</div>`;
     }
 
     db.auth.onAuthStateChange(async function(event, session) {
