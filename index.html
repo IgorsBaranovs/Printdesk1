@@ -220,57 +220,17 @@
             <div>
               <div class="eyebrow">Материалы</div>
               <h1>Склад катушек</h1>
-              <p>Добавление, редактирование и учёт остатков филамента.</p>
+              <p>Следите за остатками филамента и стоимостью каждой катушки.</p>
             </div>
+            <button class="btn" onclick="openSpoolModal()">＋ Добавить катушку</button>
           </div>
 
-          <div class="card" id="spool-form-card">
-            <div id="spool-form-title"><h3>Добавить катушку</h3></div>
-            <input id="editing-spool-id" type="hidden" value="">
-
-            <div class="field">
-              <label>Название</label>
-              <input id="spool-name" placeholder="Anycubic PLA Black">
+          <div class="inventory-toolbar">
+            <div class="search-box">
+              <span>⌕</span>
+              <input id="spool-search" type="search" placeholder="Поиск по названию, материалу или бренду" oninput="update()">
             </div>
-            <div class="field">
-              <label>Материал</label>
-              <select id="spool-material">
-                <option value="PLA">PLA</option>
-                <option value="PLA+">PLA+</option>
-                <option value="PETG">PETG</option>
-                <option value="ASA">ASA</option>
-                <option value="ABS">ABS</option>
-                <option value="TPU">TPU</option>
-                <option value="Другой">Другой</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>Цвет</label>
-              <input id="spool-color" type="color" value="#b9f36a" style="height:44px; padding:3px">
-            </div>
-            <div class="field">
-              <label>Вес пластика (г)</label>
-              <input id="spool-weight" type="number" value="1000">
-            </div>
-            <div class="field">
-              <label>Цена катушки (€)</label>
-              <input id="spool-price" type="number" step="0.01" value="19.99">
-            </div>
-            <div class="field">
-              <label>Производитель</label>
-              <input id="spool-manufacturer">
-            </div>
-            <div class="field">
-              <label>Дата покупки</label>
-              <input id="spool-purchase-date" type="date">
-            </div>
-            <div class="field">
-              <label>Заметки</label>
-              <textarea id="spool-notes"></textarea>
-            </div>
-
-            <button id="spool-save-button" class="btn" style="width:100%" onclick="saveSpool()">➕ Добавить катушку</button>
-            <button id="spool-cancel-button" class="btn secondary hidden" style="width:100%; margin-top:8px;" onclick="cancelSpoolEdit()">Отмена</button>
+            <div class="inventory-count-label" id="inventory-count-label">0 катушек</div>
           </div>
 
           <div id="spools-list"></div>
@@ -302,6 +262,117 @@
     <div id="mnav-calc" onclick="showPage('calc')"><span>＋</span>Расчёт</div>
     <div id="mnav-history" onclick="showPage('history')"><span>◷</span>История</div>
   </nav>
+
+  <!-- SPOOL ADD / EDIT MODAL -->
+  <div id="spool-modal" class="modal" onclick="closeSpoolModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3 id="spool-modal-title">Новая катушка</h3>
+          <p class="modal-subtitle" id="spool-modal-subtitle">Добавьте филамент на склад.</p>
+        </div>
+        <button class="close" onclick="closeSpoolModal()">×</button>
+      </div>
+
+      <input id="editing-spool-id" type="hidden" value="">
+
+      <div class="modal-grid-2">
+        <div class="field modal-field-full">
+          <label>Название катушки</label>
+          <input id="spool-name" placeholder="Например, Anycubic PLA Black">
+        </div>
+
+        <div class="field">
+          <label>Материал</label>
+          <select id="spool-material">
+            <option value="PLA">PLA</option>
+            <option value="PLA+">PLA+</option>
+            <option value="PETG">PETG</option>
+            <option value="ASA">ASA</option>
+            <option value="ABS">ABS</option>
+            <option value="TPU">TPU</option>
+            <option value="Другой">Другой</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Производитель</label>
+          <input id="spool-manufacturer" placeholder="Например, eSUN">
+        </div>
+
+        <div class="field">
+          <label>Цвет</label>
+          <input id="spool-color" type="color" value="#b9f36a" style="height:40px; padding:3px">
+        </div>
+
+        <div class="field">
+          <label>Дата покупки</label>
+          <input id="spool-purchase-date" type="date">
+        </div>
+
+        <div class="field">
+          <label>Вес полной катушки</label>
+          <div class="input-unit">
+            <input id="spool-init-weight" type="number" min="1" value="1000">
+            <span>г</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Текущий остаток</label>
+          <div class="input-unit">
+            <input id="spool-weight" type="number" min="0" value="1000">
+            <span>г</span>
+          </div>
+        </div>
+
+        <div class="field modal-field-full">
+          <label>Цена катушки</label>
+          <div class="input-unit">
+            <input id="spool-price" type="number" step="0.01" min="0" value="19.99">
+            <span>EUR</span>
+          </div>
+        </div>
+
+        <div class="field modal-field-full">
+          <label>Заметки</label>
+          <textarea id="spool-notes" placeholder="Температура, особенности печати..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-actions-row">
+        <button id="spool-delete-button" type="button" class="btn danger small hidden" onclick="deleteSpoolFromModal()">Удалить</button>
+        <button type="button" class="btn secondary small" onclick="closeSpoolModal()">Отмена</button>
+        <button id="spool-save-button" type="button" class="btn small" onclick="saveSpool()">Добавить на склад</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SPOOL ADJUST WEIGHT MODAL -->
+  <div id="spool-adjust-modal" class="modal" onclick="closeSpoolAdjustModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()" style="max-width:420px;">
+      <div class="modal-header">
+        <div>
+          <h3>Изменить остаток</h3>
+          <p class="modal-subtitle" id="adjust-spool-subtitle"></p>
+        </div>
+        <button class="close" onclick="closeSpoolAdjustModal()">×</button>
+      </div>
+      <input id="adjust-spool-id" type="hidden">
+      <div class="field">
+        <label>Остаток материала</label>
+        <div class="input-unit">
+          <input id="adjust-spool-weight" type="number" min="0" step="1">
+          <span>г</span>
+        </div>
+        <div id="adjust-spool-hint" style="color:#889085; font-size:11px; margin-top:6px;"></div>
+      </div>
+      <div class="modal-actions-row">
+        <button type="button" class="btn secondary small" onclick="closeSpoolAdjustModal()">Отмена</button>
+        <button type="button" class="btn small" onclick="saveSpoolAdjust()">Сохранить остаток</button>
+      </div>
+    </div>
+  </div>
 
   <!-- HISTORY VIEW MODAL -->
   <div id="history-modal" class="modal" onclick="closeHistoryModal(event)">
@@ -376,6 +447,16 @@
       return String(value ?? '').replace(/[&<>"']/g, function(c) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c];
       });
+    }
+
+    function pluralRu(n, one, few, many) {
+      const num = Math.abs(Number(n) || 0);
+      const m10 = num % 10;
+      const m100 = num % 100;
+      if (m100 >= 11 && m100 <= 14) return many;
+      if (m10 === 1) return one;
+      if (m10 >= 2 && m10 <= 4) return few;
+      return many;
     }
 
     function status(text, error = false) {
@@ -545,43 +626,36 @@
       update();
     }
 
-    function resetSpoolForm() {
-      document.getElementById('editing-spool-id').value = '';
-      document.getElementById('spool-name').value = '';
-      document.getElementById('spool-material').value = 'PLA';
-      document.getElementById('spool-color').value = '#b9f36a';
-      document.getElementById('spool-weight').value = '1000';
-      document.getElementById('spool-price').value = '19.99';
-      document.getElementById('spool-manufacturer').value = '';
-      document.getElementById('spool-purchase-date').value = '';
-      document.getElementById('spool-notes').value = '';
-      document.getElementById('spool-form-card').classList.remove('edit-mode');
-      document.getElementById('spool-form-title').innerHTML = '<h3>Добавить катушку</h3>';
-      document.getElementById('spool-save-button').textContent = '➕ Добавить катушку';
-      document.getElementById('spool-cancel-button').classList.add('hidden');
+    /* SPOOL MODAL & CRUD */
+    function openSpoolModal(id = null) {
+      const spool = id ? spools.find(x => x.id === id) : null;
+      const editing = !!spool;
+
+      document.getElementById('editing-spool-id').value = editing ? spool.id : '';
+      document.getElementById('spool-name').value = editing ? spool.name : '';
+      document.getElementById('spool-material').value = editing ? (spool.material || 'PLA') : 'PLA';
+      document.getElementById('spool-manufacturer').value = editing ? (spool.manufacturer || '') : '';
+      document.getElementById('spool-color').value = editing ? (spool.color || '#b9f36a') : '#b9f36a';
+      document.getElementById('spool-purchase-date').value = editing ? (spool.purchaseDate || '') : '';
+      document.getElementById('spool-init-weight').value = editing ? (spool.initWeight || 1000) : 1000;
+      document.getElementById('spool-weight').value = editing ? spool.weight : 1000;
+      document.getElementById('spool-price').value = editing ? spool.price : 19.99;
+      document.getElementById('spool-notes').value = editing ? (spool.notes || '') : '';
+
+      document.getElementById('spool-modal-title').textContent = editing ? 'Изменить катушку' : 'Новая катушка';
+      document.getElementById('spool-modal-subtitle').textContent = editing
+        ? 'Обновите параметры, вес и цену катушки.'
+        : 'Добавьте филамент на склад.';
+      document.getElementById('spool-save-button').textContent = editing ? 'Сохранить' : 'Добавить на склад';
+      document.getElementById('spool-delete-button').classList.toggle('hidden', !editing);
+
+      document.getElementById('spool-modal').classList.add('active');
     }
 
-    function editSpool(id) {
-      const spool = spools.find(x => x.id === id);
-      if (!spool) return;
-      document.getElementById('editing-spool-id').value = spool.id;
-      document.getElementById('spool-name').value = spool.name;
-      document.getElementById('spool-material').value = spool.material || 'PLA';
-      document.getElementById('spool-color').value = spool.color || '#b9f36a';
-      document.getElementById('spool-weight').value = spool.weight;
-      document.getElementById('spool-price').value = spool.price;
-      document.getElementById('spool-manufacturer').value = spool.manufacturer || '';
-      document.getElementById('spool-purchase-date').value = spool.purchaseDate || '';
-      document.getElementById('spool-notes').value = spool.notes || '';
-      document.getElementById('spool-form-card').classList.add('edit-mode');
-      document.getElementById('spool-form-title').innerHTML = '<div class="edit-title">✏️ Редактирование катушки</div>';
-      document.getElementById('spool-save-button').textContent = '💾 Сохранить изменения';
-      document.getElementById('spool-cancel-button').classList.remove('hidden');
-      showPage('spools');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    function closeSpoolModal(event) {
+      if (event && event.target !== document.getElementById('spool-modal')) return;
+      document.getElementById('spool-modal').classList.remove('active');
     }
-
-    function cancelSpoolEdit() { resetSpoolForm(); }
 
     async function saveSpool() {
       if (!currentUser) { alert('Пользователь не авторизован.'); return; }
@@ -589,6 +663,7 @@
       const name = document.getElementById('spool-name').value.trim();
       const material = document.getElementById('spool-material').value;
       const color = document.getElementById('spool-color').value;
+      const initWeight = Number(document.getElementById('spool-init-weight').value) || 1000;
       const weight = Number(document.getElementById('spool-weight').value);
       const price = Number(document.getElementById('spool-price').value);
       const manufacturer = document.getElementById('spool-manufacturer').value.trim();
@@ -596,12 +671,18 @@
       const notes = document.getElementById('spool-notes').value.trim();
 
       if (!name) { alert('Введите название катушки.'); return; }
-      if (weight < 0) { alert('Вес не может быть отрицательным.'); return; }
+      if (initWeight <= 0) { alert('Вес полной катушки должен быть больше 0.'); return; }
+      if (weight < 0) { alert('Остаток не может быть отрицательным.'); return; }
       if (price < 0) { alert('Цена не может быть отрицательной.'); return; }
 
       if (editingId) {
         const res = await db.from('spools').update({
-          name, material, color, weight, price,
+          name,
+          material,
+          color,
+          initial_weight: initWeight,
+          weight,
+          price,
           manufacturer: manufacturer || null,
           purchase_date: purchaseDate,
           notes: notes || null
@@ -609,8 +690,11 @@
         if (res.error) { alert('Ошибка редактирования:\n' + res.error.message); return; }
       } else {
         const res = await db.from('spools').insert({
-          name, material, color, weight,
-          initial_weight: weight,
+          name,
+          material,
+          color,
+          initial_weight: initWeight,
+          weight,
           price,
           manufacturer: manufacturer || null,
           purchase_date: purchaseDate,
@@ -620,17 +704,54 @@
         if (res.error) { alert('Ошибка добавления:\n' + res.error.message); return; }
       }
 
-      resetSpoolForm();
+      document.getElementById('spool-modal').classList.remove('active');
       await loadData();
     }
 
-    async function delSpool(id) {
+    async function deleteSpoolFromModal() {
+      const editingId = Number(document.getElementById('editing-spool-id').value) || null;
+      if (!editingId) return;
       if (!confirm('Удалить эту катушку?')) return;
-      const res = await db.from('spools').delete().eq('id', id).eq('user_id', currentUser.id);
+      const res = await db.from('spools').delete().eq('id', editingId).eq('user_id', currentUser.id);
       if (res.error) { alert('Ошибка удаления:\n' + res.error.message); return; }
+      document.getElementById('spool-modal').classList.remove('active');
       await loadData();
     }
 
+    function openSpoolAdjustModal(id) {
+      const spool = spools.find(x => x.id === id);
+      if (!spool) return;
+      document.getElementById('adjust-spool-id').value = spool.id;
+      document.getElementById('adjust-spool-subtitle').textContent = `${spool.name} · ${spool.material}`;
+      const input = document.getElementById('adjust-spool-weight');
+      input.value = spool.weight;
+      input.max = spool.initWeight || 1000;
+      document.getElementById('adjust-spool-hint').textContent = `Полная катушка: ${spool.initWeight || 1000} г`;
+      document.getElementById('spool-adjust-modal').classList.add('active');
+    }
+
+    function closeSpoolAdjustModal(event) {
+      if (event && event.target !== document.getElementById('spool-adjust-modal')) return;
+      document.getElementById('spool-adjust-modal').classList.remove('active');
+    }
+
+    async function saveSpoolAdjust() {
+      const id = Number(document.getElementById('adjust-spool-id').value);
+      const spool = spools.find(x => x.id === id);
+      if (!spool) return;
+      const newWeight = Number(document.getElementById('adjust-spool-weight').value);
+      if (isNaN(newWeight) || newWeight < 0) {
+        alert('Укажите корректный остаток (0 или больше).');
+        return;
+      }
+      const res = await db.from('spools').update({ weight: newWeight })
+        .eq('id', id).eq('user_id', currentUser.id);
+      if (res.error) { alert('Ошибка обновления остатка:\n' + res.error.message); return; }
+      document.getElementById('spool-adjust-modal').classList.remove('active');
+      await loadData();
+    }
+
+    /* CALCULATOR */
     function addCalcMaterialRow(spoolId = null, weightVal = '100') {
       const container = document.getElementById('calc-materials-container');
       if (!container) return;
@@ -702,6 +823,7 @@
       }
     }
 
+    /* PHOTOS */
     function previewCalcPhoto() {
       const input = document.getElementById('calc-photo');
       const preview = document.getElementById('calc-photo-preview');
@@ -844,6 +966,7 @@
       showPage('main');
     }
 
+    /* HISTORY MODAL & CRUD */
     function openHistory(id) {
       const item = history.find(x => x.id === id);
       if (!item) return;
@@ -1036,6 +1159,7 @@
       document.body.removeChild(link);
     }
 
+    /* NAVIGATION & RENDER */
     function showPage(page) {
       const titles = { main: 'Обзор', calc: 'Новый расчёт', spools: 'Склад катушек', history: 'История печати' };
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -1092,30 +1216,64 @@
       const profit = history.reduce((sum, x) => sum + (Number(x.profit) || 0), 0);
       document.getElementById('profit').textContent = profit.toFixed(2) + ' €';
 
+      const searchVal = (document.getElementById('spool-search')?.value || '').trim().toLowerCase();
+      const filteredSpools = spools.filter(function(s) {
+        if (!searchVal) return true;
+        return `${s.name} ${s.material} ${s.manufacturer} ${s.notes}`.toLowerCase().includes(searchVal);
+      });
+
+      const countLabelEl = document.getElementById('inventory-count-label');
+      if (countLabelEl) {
+        countLabelEl.textContent = `${filteredSpools.length} ${pluralRu(filteredSpools.length, 'катушка', 'катушки', 'катушек')}`;
+      }
+
       const spoolsListEl = document.getElementById('spools-list');
-      if (!spools.length) {
-        spoolsListEl.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📦</div>Список катушек пуст.<br>Добавьте первую катушку с помощью формы выше.</div>';
+      if (!filteredSpools.length) {
+        spoolsListEl.innerHTML = spools.length
+          ? '<div class="empty-state"><div class="empty-state-icon">⌕</div>Ничего не найдено по вашему запросу.</div>'
+          : '<div class="empty-state"><div class="empty-state-icon">📦</div>Склад пока пуст.<br>Нажмите «+ Добавить катушку», чтобы добавить первую катушку.</div>';
       } else {
-        spoolsListEl.innerHTML = spools.map(function(s) {
-          const pct = Math.max(0, Math.min(100, (Number(s.weight) / Math.max(Number(s.initWeight) || 1000, 1)) * 100));
+        spoolsListEl.innerHTML = `<div class="inventory-grid">${filteredSpools.map(function(s) {
+          const initW = Math.max(Number(s.initWeight) || 1000, 1);
+          const pct = Math.max(0, Math.min(100, (Number(s.weight) / initW) * 100));
           const barClass = s.weight < 50 ? 'crit' : (s.weight <= 150 ? 'warn' : '');
+          const subLine = [s.material, s.manufacturer].filter(Boolean).join(' · ') || 'Без бренда';
           return `
-            <div class="spool">
-              <div class="spool-top">
-                <div class="spool-name"><span class="color-dot" style="background:${esc(s.color || '#888888')}"></span>${esc(s.name)}</div>
-                <div>
-                  <button class="edit" onclick="editSpool(${s.id})" title="Редактировать">✏️</button>
-                  <button class="delete" onclick="delSpool(${s.id})" title="Удалить">🗑️</button>
+            <article class="spool-card">
+              <div>
+                <div class="spool-top">
+                  <div class="spool-head-left">
+                    <div class="spool-swatch" style="background:${esc(s.color || '#888888')}"></div>
+                    <div style="min-width:0;">
+                      <div class="spool-name">${esc(s.name)}</div>
+                      <div class="spool-sub">${esc(subLine)}</div>
+                    </div>
+                  </div>
+                  <button class="edit" onclick="openSpoolModal(${s.id})" title="Редактировать">✏️</button>
                 </div>
+
+                <div class="spool-weight-row">
+                  <b>${Number(s.weight).toLocaleString('ru-RU')}</b>
+                  <span>г осталось из ${initW} г</span>
+                </div>
+                <div class="spool-progress ${barClass}"><i style="width:${pct.toFixed(1)}%"></i></div>
+
+                <div class="spool-price-row">
+                  <span>Цена катушки</span>
+                  <b>${Number(s.price).toFixed(2)} €</b>
+                </div>
+
+                ${s.purchaseDate ? `<div class="spool-sub" style="margin-top:6px;">Куплена: ${esc(s.purchaseDate)}</div>` : ''}
+                ${s.notes ? `<div class="spool-notes">📝 ${esc(s.notes)}</div>` : ''}
               </div>
-              <div class="spool-meta">${esc(s.material)} · осталось <b>${s.weight} г</b> из ${s.initWeight || 1000} г · ${s.price.toFixed(2)} €</div>
-              <div class="spool-progress ${barClass}"><i style="width:${pct.toFixed(1)}%"></i></div>
-              ${s.manufacturer ? `<div class="spool-meta">Производитель: ${esc(s.manufacturer)}</div>` : ''}
-              ${s.purchaseDate ? `<div class="spool-meta">Куплена: ${esc(s.purchaseDate)}</div>` : ''}
-              ${s.notes ? `<div class="spool-notes">📝 ${esc(s.notes)}</div>` : ''}
-            </div>
+
+              <div class="spool-actions">
+                <button type="button" class="btn secondary" onclick="openSpoolAdjustModal(${s.id})">Изменить остаток</button>
+                <button type="button" class="btn secondary" onclick="openSpoolModal(${s.id})">Изменить</button>
+              </div>
+            </article>
           `;
-        }).join('');
+        }).join('')}</div>`;
       }
 
       const historyElement = document.getElementById('history-list');
