@@ -160,53 +160,57 @@
             </div>
           </div>
 
-          <div class="card">
-            <div class="field">
-              <label>Название модели</label>
-              <input id="model" value="Деталь">
-            </div>
+          <div class="calc-layout">
+            <div class="card" style="margin-bottom:0">
+              <div class="field">
+                <label>Название модели</label>
+                <input id="model" value="Деталь">
+              </div>
 
-            <div class="field">
-              <label>Используемые катушки и вес</label>
-              <div id="calc-materials-container"></div>
-              <button type="button" class="btn secondary small" style="width:100%; margin-top:6px;" onclick="addCalcMaterialRow()">
-                ➕ Добавить ещё цвет/материал
-              </button>
-            </div>
+              <div class="field">
+                <label>Используемые катушки и вес</label>
+                <div id="calc-materials-container"></div>
+                <button type="button" class="btn secondary small" style="width:100%; margin-top:6px;" onclick="addCalcMaterialRow()">
+                  ➕ Добавить ещё цвет/материал
+                </button>
+              </div>
 
-            <div class="field">
-              <label>Время печати</label>
-              <div style="display:flex; gap:10px;">
-                <div style="flex:1;">
-                  <input id="calc-hours" type="number" min="0" value="4" placeholder="Часы" oninput="calculate()">
-                  <span style="font-size:11px; color:#889085;">Часы</span>
+              <div class="field">
+                <label>Время печати</label>
+                <div style="display:flex; gap:10px;">
+                  <div style="flex:1;">
+                    <input id="calc-hours" type="number" min="0" value="4" placeholder="Часы" oninput="calculate()">
+                    <span style="font-size:11px; color:#889085;">Часы</span>
+                  </div>
+                  <div style="flex:1;">
+                    <input id="calc-minutes" type="number" min="0" max="59" value="0" placeholder="Мин" oninput="calculate()">
+                    <span style="font-size:11px; color:#889085;">Минуты</span>
+                  </div>
                 </div>
-                <div style="flex:1;">
-                  <input id="calc-minutes" type="number" min="0" max="59" value="0" placeholder="Мин" oninput="calculate()">
-                  <span style="font-size:11px; color:#889085;">Минуты</span>
-                </div>
+              </div>
+
+              <div class="field">
+                <label>Заметки</label>
+                <textarea id="calc-notes" placeholder="Например: печать для клиента..."></textarea>
+              </div>
+
+              <div class="field">
+                <label>📷 Фотография работы</label>
+                <input id="calc-photo" type="file" accept="image/*" onchange="previewCalcPhoto()">
+                <img id="calc-photo-preview" class="photo-preview hidden" alt="Предпросмотр фотографии">
               </div>
             </div>
 
-            <div class="field">
-              <label>Заметки</label>
-              <textarea id="calc-notes" placeholder="Например: печать для клиента..."></textarea>
-            </div>
-
-            <div class="field">
-              <label>📷 Фотография работы</label>
-              <input id="calc-photo" type="file" accept="image/*" onchange="previewCalcPhoto()">
-              <img id="calc-photo-preview" class="photo-preview hidden" alt="Предпросмотр фотографии">
-            </div>
-
-            <div class="result"><span>Общий вес</span><span id="calc-total-weight">0 г</span></div>
-            <div class="result"><span>Материал</span><span id="mat">0.00 €</span></div>
-            <div class="result"><span>Электричество</span><span id="elec">0.00 €</span></div>
-            <div class="result"><span>Амортизация</span><span id="amort">0.00 €</span></div>
-            <div class="result total"><span>Себестоимость</span><span id="cost">0.00 €</span></div>
-            <div class="result total" style="color:var(--green)"><span>Итоговая цена</span><span id="price">0.00 €</span></div>
-
-            <button class="btn" style="width:100%; margin-top:12px;" onclick="saveOrder()">💾 Сохранить заказ</button>
+            <aside class="calc-summary-box">
+              <h3>Итог расчёта</h3>
+              <div class="result"><span>Общий вес</span><span id="calc-total-weight">0 г</span></div>
+              <div class="result"><span>Материал</span><span id="mat">0.00 €</span></div>
+              <div class="result"><span>Электричество</span><span id="elec">0.00 €</span></div>
+              <div class="result"><span>Амортизация</span><span id="amort">0.00 €</span></div>
+              <div class="result total"><span>Себестоимость</span><span id="cost">0.00 €</span></div>
+              <div class="result total" style="color:var(--green)"><span>Итоговая цена</span><span id="price">0.00 €</span></div>
+              <button class="btn" style="width:100%; margin-top:14px;" onclick="saveOrder()">💾 Сохранить заказ</button>
+            </aside>
           </div>
         </section>
 
@@ -1093,12 +1097,19 @@
         spoolsListEl.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📦</div>Список катушек пуст.<br>Добавьте первую катушку с помощью формы выше.</div>';
       } else {
         spoolsListEl.innerHTML = spools.map(function(s) {
+          const pct = Math.max(0, Math.min(100, (Number(s.weight) / Math.max(Number(s.initWeight) || 1000, 1)) * 100));
+          const barClass = s.weight < 50 ? 'crit' : (s.weight <= 150 ? 'warn' : '');
           return `
             <div class="spool">
-              <button class="delete" onclick="delSpool(${s.id})">🗑️</button>
-              <button class="edit" onclick="editSpool(${s.id})">✏️</button>
-              <div class="spool-name"><span class="color-dot" style="background:${esc(s.color || '#888888')}"></span>${esc(s.name)}</div>
-              <div class="spool-meta">${esc(s.material)} · осталось <b>${s.weight} г</b> · ${s.price.toFixed(2)} €</div>
+              <div class="spool-top">
+                <div class="spool-name"><span class="color-dot" style="background:${esc(s.color || '#888888')}"></span>${esc(s.name)}</div>
+                <div>
+                  <button class="edit" onclick="editSpool(${s.id})" title="Редактировать">✏️</button>
+                  <button class="delete" onclick="delSpool(${s.id})" title="Удалить">🗑️</button>
+                </div>
+              </div>
+              <div class="spool-meta">${esc(s.material)} · осталось <b>${s.weight} г</b> из ${s.initWeight || 1000} г · ${s.price.toFixed(2)} €</div>
+              <div class="spool-progress ${barClass}"><i style="width:${pct.toFixed(1)}%"></i></div>
               ${s.manufacturer ? `<div class="spool-meta">Производитель: ${esc(s.manufacturer)}</div>` : ''}
               ${s.purchaseDate ? `<div class="spool-meta">Куплена: ${esc(s.purchaseDate)}</div>` : ''}
               ${s.notes ? `<div class="spool-notes">📝 ${esc(s.notes)}</div>` : ''}
