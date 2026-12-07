@@ -450,6 +450,28 @@ button {
   line-height: 1.55;
 }
 
+/* CALCULATOR LAYOUT */
+.calc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, .85fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.calc-summary-box {
+  background: #161f15;
+  border: 1px solid #283626;
+  border-radius: 11px;
+  padding: 18px;
+  position: sticky;
+  top: 86px;
+}
+
+.calc-summary-box h3 {
+  margin: 0 0 14px;
+  font: 700 15px Manrope, sans-serif;
+}
+
 /* BUTTONS & FORMS */
 .btn {
   border: 0;
@@ -576,6 +598,37 @@ button {
   transition: .16s;
 }
 
+.spool-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.spool-progress {
+  height: 5px;
+  background: #262d25;
+  border-radius: 999px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+
+.spool-progress > i {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  border-radius: 999px;
+  transition: width .2s ease;
+}
+
+.spool-progress.warn > i {
+  background: #faad14;
+}
+
+.spool-progress.crit > i {
+  background: #ff4d4f;
+}
+
 .history {
   cursor: pointer;
 }
@@ -648,12 +701,16 @@ button {
 
 .delete,
 .edit {
-  float: right;
   background: none;
   border: 0;
   font-size: 16px;
   padding: 2px 6px;
   border-radius: 6px;
+}
+
+.history .delete,
+.history .edit {
+  float: right;
 }
 
 .delete {
@@ -801,8 +858,12 @@ button {
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-  .dashboard-grid {
+  .dashboard-grid,
+  .calc-layout {
     grid-template-columns: 1fr;
+  }
+  .calc-summary-box {
+    position: static;
   }
 }
 
