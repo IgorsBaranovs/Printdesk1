@@ -5,7 +5,6 @@
     <link rel="icon" type="image/png" sizes="192x192" href="logo1.png">
     <link rel="apple-touch-icon" href="logo1.png">
 
-
 <meta charset="UTF-8">
 
 <meta
@@ -15,6 +14,8 @@
 <meta
     name="theme-color"
     content="#1e1e1e">
+
+<link rel="manifest" href="./manifest.json">
 
 <meta
     name="apple-mobile-web-app-capable"
@@ -234,7 +235,7 @@ header img{
 
 
 /* =========================================================
-   CALCULATOR
+   CALCULATOR & MULTI-MATERIAL
 ========================================================= */
 
 .result{
@@ -248,6 +249,31 @@ header img{
     font-weight:700;
     font-size:18px;
     padding:12px 0;
+}
+
+.material-row{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    margin-bottom:8px;
+}
+
+.material-row select{
+    flex:2;
+}
+
+.material-row input{
+    flex:1;
+}
+
+.btn-remove-material{
+    background:none;
+    border:none;
+    color:#ff5252;
+    font-size:20px;
+    cursor:pointer;
+    padding:0 6px;
+    line-height:1;
 }
 
 
@@ -317,7 +343,6 @@ header img{
 
 /* =========================================================
    USER BLOCK
-   НАХОДИТСЯ ПОСЛЕ ОСНОВНОГО МЕНЮ
 ========================================================= */
 
 .user-section{
@@ -937,31 +962,24 @@ header img{
                 </div>
 
 
+                <!-- МНОГОЦВЕТНЫЕ/МНОГОМАТЕРИАЛЬНЫЕ СТРОКИ -->
                 <div class="field">
 
                     <label>
-                        Катушка
+                        Используемые катушки и вес
                     </label>
 
-                    <select
-                        id="calc-spool"
-                        onchange="calculate()">
-                    </select>
+                    <div id="calc-materials-container"></div>
 
-                </div>
+                    <button
+                        type="button"
+                        class="btn secondary small"
+                        style="width:100%; margin-top:5px; padding:10px;"
+                        onclick="addCalcMaterialRow()">
 
+                        ➕ Добавить ещё цвет/материал
 
-                <div class="field">
-
-                    <label>
-                        Вес модели (г)
-                    </label>
-
-                    <input
-                        id="calc-weight"
-                        type="number"
-                        value="100"
-                        oninput="calculate()">
+                    </button>
 
                 </div>
 
@@ -1038,6 +1056,19 @@ header img{
                         id="calc-photo-preview"
                         class="photo-preview hidden"
                         alt="Предпросмотр фотографии">
+
+                </div>
+
+
+                <div class="result">
+
+                    <span>
+                        Общий вес
+                    </span>
+
+                    <span id="calc-total-weight">
+                        0 г
+                    </span>
 
                 </div>
 
@@ -1424,9 +1455,6 @@ header img{
 
     <!-- =====================================================
          USER BLOCK
-
-         ВАЖНО:
-         Блок пользователя находится ПОСЛЕ основного меню.
     ====================================================== -->
 
     <div class="user-section">
@@ -1564,7 +1592,8 @@ header img{
             <input
                 id="history-edit-weight"
                 type="number"
-                step="0.1">
+                step="0.1"
+                oninput="recalcHistoryEditCost()">
 
         </div>
 
@@ -1604,7 +1633,8 @@ header img{
             </label>
 
             <textarea
-                id="history-edit-notes">
+                id="history-edit-notes"
+                oninput="recalcHistoryEditCost()">
             </textarea>
 
         </div>
@@ -2256,9 +2286,6 @@ async function loadData(isRealtime=false){
                     notes:
                         x.notes || '',
 
-                    printTime:
-                        x.print_time || '',
-
                     photoPath:
                         x.photo_path || '',
 
@@ -2739,152 +2766,20 @@ async function delSpool(id){
 
 
 /* =========================================================
-   CALCULATOR
+   CALCULATOR (MULTI-MATERIAL)
 ========================================================= */
 
-function calculate(){
+function addCalcMaterialRow(spoolId = null, weightVal = '100'){
 
-    const select =
-        document
-            .getElementById('calc-spool');
+    const container =
+        document.getElementById('calc-materials-container');
 
-
-    if(!select){
-
-        return;
-
-    }
-
-
-    const id =
-        Number(select.value);
-
-
-    const spool =
-        spools.find(function(x){
-
-            return x.id === id;
-
-        });
-
-
-    if(!spool){
-
-        [
-            'mat',
-            'elec',
-            'amort',
-            'cost',
-            'price'
-        ].forEach(function(id){
-
-            document
-                .getElementById(id)
-                .textContent =
-                    '0.00 €';
-
-        });
-
-        return;
-
-    }
-
-
-    const weight =
-        Number(
-            document
-                .getElementById('calc-weight')
-                .value
-        ) || 0;
-
-
-    const hours =
-        Number(
-            document
-                .getElementById('calc-hours')
-                .value
-        ) || 0;
-
-    const minutes =
-        Number(
-            document
-                .getElementById('calc-minutes')
-                .value
-        ) || 0;
-
-    const time = hours + (minutes / 60);
-
-
-    const materialCost =
-        weight *
-        (
-            spool.price /
-            (spool.initWeight || 1000)
-        );
-
-
-    const electricity =
-        time * ELEC;
-
-
-    const amortization =
-        time * AMORT;
-
-
-    const cost =
-        materialCost +
-        electricity +
-        amortization;
-
-
-    document
-        .getElementById('mat')
-        .textContent =
-            materialCost.toFixed(2) +
-            ' €';
-
-
-    document
-        .getElementById('elec')
-        .textContent =
-            electricity.toFixed(2) +
-            ' €';
-
-
-    document
-        .getElementById('amort')
-        .textContent =
-            amortization.toFixed(2) +
-            ' €';
-
-
-    document
-        .getElementById('cost')
-        .textContent =
-            cost.toFixed(2) +
-            ' €';
-
-
-    document
-        .getElementById('price')
-        .textContent =
-            cost.toFixed(2) +
-            ' €';
-
-}
-
-
-function fillSelect(){
-
-    const e =
-        document
-            .getElementById('calc-spool');
-
+    if(!container) return;
 
     if(!spools.length){
 
-        e.innerHTML =
-            '<option value="">Нет катушек</option>';
+        container.innerHTML =
+            '<div style="color:#aaa; font-size:14px; margin-bottom:8px;">Сначала добавьте катушки.</div>';
 
         calculate();
 
@@ -2892,29 +2787,138 @@ function fillSelect(){
 
     }
 
+    const rowId =
+        'mat-row-' + Date.now() + '-' + Math.random().toString(36).substring(2,6);
 
-    e.innerHTML =
-        spools
-            .map(function(s){
+    const optionsHtml =
+        spools.map(function(s){
 
-                return `
-                    <option value="${s.id}">
-                        ${esc(s.name)}
-                        ${
-                            s.material
-                            ? ' · ' +
-                              esc(s.material)
-                            : ''
-                        }
-                        · ${s.weight} г
-                    </option>
-                `;
+            return `<option value="${s.id}" ${s.id === spoolId ? 'selected' : ''}>
+                ${esc(s.name)} ${s.material ? '· ' + esc(s.material) : ''} (${s.weight} г)
+            </option>`;
 
-            })
-            .join('');
+        }).join('');
 
+    const row =
+        document.createElement('div');
+
+    row.className = 'material-row';
+    row.id = rowId;
+
+    row.innerHTML = `
+        <select class="calc-spool-select" onchange="calculate()">${optionsHtml}</select>
+        <input type="number" class="calc-weight-input" placeholder="Вес (г)" value="${weightVal}" min="0" oninput="calculate()">
+        <button type="button" class="btn-remove-material" onclick="removeCalcMaterialRow('${rowId}')">✕</button>
+    `;
+
+    container.appendChild(row);
 
     calculate();
+
+}
+
+
+function removeCalcMaterialRow(rowId){
+
+    const row =
+        document.getElementById(rowId);
+
+    if(row){
+
+        row.remove();
+
+        calculate();
+
+    }
+
+}
+
+
+function calculate(){
+
+    const selects =
+        document.querySelectorAll('.calc-spool-select');
+
+    const weights =
+        document.querySelectorAll('.calc-weight-input');
+
+    let totalMaterialCost = 0;
+    let totalWeight = 0;
+
+    selects.forEach(function(select, index){
+
+        const id = Number(select.value);
+
+        const spool = spools.find(function(s){ return s.id === id; });
+
+        const weight = Number(weights[index]?.value) || 0;
+
+        if(spool && weight > 0){
+
+            totalWeight += weight;
+
+            totalMaterialCost += weight * (spool.price / (spool.initWeight || 1000));
+
+        }
+
+    });
+
+    const hours =
+        Number(document.getElementById('calc-hours')?.value) || 0;
+
+    const minutes =
+        Number(document.getElementById('calc-minutes')?.value) || 0;
+
+    const time = hours + (minutes / 60);
+
+    const electricity = time * ELEC;
+
+    const amortization = time * AMORT;
+
+    const cost = totalMaterialCost + electricity + amortization;
+
+    const totalWeightEl = document.getElementById('calc-total-weight');
+    if(totalWeightEl) totalWeightEl.textContent = totalWeight.toFixed(1) + ' г';
+
+    const matEl = document.getElementById('mat');
+    if(matEl) matEl.textContent = totalMaterialCost.toFixed(2) + ' €';
+
+    const elecEl = document.getElementById('elec');
+    if(elecEl) elecEl.textContent = electricity.toFixed(2) + ' €';
+
+    const amortEl = document.getElementById('amort');
+    if(amortEl) amortEl.textContent = amortization.toFixed(2) + ' €';
+
+    const costEl = document.getElementById('cost');
+    if(costEl) costEl.textContent = cost.toFixed(2) + ' €';
+
+    const priceEl = document.getElementById('price');
+    if(priceEl) priceEl.textContent = cost.toFixed(2) + ' €';
+
+}
+
+
+function fillSelect(){
+
+    const container =
+        document.getElementById('calc-materials-container');
+
+    if(!container) return;
+
+    container.innerHTML = '';
+
+    if(spools.length > 0){
+
+        addCalcMaterialRow();
+
+    }else{
+
+        container.innerHTML =
+            '<div style="color:#aaa; font-size:14px; margin-bottom:8px;">Сначала добавьте катушки.</div>';
+
+        calculate();
+
+    }
 
 }
 
@@ -3143,200 +3147,165 @@ async function saveOrder(){
 
     }
 
+    const selects =
+        document.querySelectorAll('.calc-spool-select');
 
-    const spoolId =
-        Number(
-            document
-                .getElementById('calc-spool')
-                .value
-        );
+    const weights =
+        document.querySelectorAll('.calc-weight-input');
 
+    if(!selects.length){
 
-    const spool =
-        spools.find(function(x){
+        alert('Добавьте катушку для расчёта.');
 
-            return x.id === spoolId;
+        return;
+
+    }
+
+    let usedMaterials = [];
+    let spoolUpdates = [];
+    let totalWeight = 0;
+    let totalMaterialCost = 0;
+
+    for(let i = 0; i < selects.length; i++){
+
+        const spoolId = Number(selects[i].value);
+
+        const weight = Number(weights[i].value) || 0;
+
+        const spool = spools.find(function(s){ return s.id === spoolId; });
+
+        if(!spool || weight <= 0){
+
+            continue;
+
+        }
+
+        if(weight > spool.weight){
+
+            alert(`Недостаточно пластика на катушке "${spool.name}". Доступно: ${spool.weight} г`);
+
+            return;
+
+        }
+
+        const cost = weight * (spool.price / (spool.initWeight || 1000));
+
+        totalWeight += weight;
+
+        totalMaterialCost += cost;
+
+        usedMaterials.push({
+
+            spoolId: spool.id,
+
+            spoolName: spool.name,
+
+            color: spool.color,
+
+            weight: weight,
+
+            cost: cost
 
         });
 
+        spoolUpdates.push({
 
-    const weight =
-        Number(
-            document
-                .getElementById('calc-weight')
-                .value
-        ) || 0;
+            id: spool.id,
 
+            newWeight: spool.weight - weight
+
+        });
+
+    }
+
+    if(usedMaterials.length === 0){
+
+        alert('Укажите вес для используемых катушек.');
+
+        return;
+
+    }
 
     const hours =
-        Number(
-            document
-                .getElementById('calc-hours')
-                .value
-        ) || 0;
+        Number(document.getElementById('calc-hours').value) || 0;
 
     const minutes =
-        Number(
-            document
-                .getElementById('calc-minutes')
-                .value
-        ) || 0;
+        Number(document.getElementById('calc-minutes').value) || 0;
 
     const time = hours + (minutes / 60);
 
-    const printTimeStr = `${hours} ч ${minutes} мин`;
+    const printTimeStr = `⏱️ Время печати: ${hours} ч ${minutes} мин`;
 
+    const electricity = time * ELEC;
+
+    const amortization = time * AMORT;
+
+    const cost = totalMaterialCost + electricity + amortization;
 
     const name =
-        document
-            .getElementById('model')
-            .value
-            .trim() ||
-        'Деталь';
-
+        document.getElementById('model').value.trim() || 'Деталь';
 
     const notes =
-        document
-            .getElementById('calc-notes')
-            .value
-            .trim();
-
+        document.getElementById('calc-notes').value.trim();
 
     const photoInput =
         document.getElementById('calc-photo');
 
     const photoFile =
-        photoInput && photoInput.files
-        ? photoInput.files[0]
-        : null;
+        photoInput && photoInput.files ? photoInput.files[0] : null;
 
+    for(let update of spoolUpdates){
 
-    if(!spool){
+        const spoolUpdate =
+            await db
+                .from('spools')
+                .update({ weight: update.newWeight })
+                .eq('id', update.id)
+                .eq('user_id', currentUser.id);
 
-        alert(
-            'Добавьте или выберите катушку.'
-        );
+        if(spoolUpdate.error){
 
-        return;
+            alert('Ошибка обновления катушек:\n' + spoolUpdate.error.message);
 
-    }
+            return;
 
-
-    if(weight <= 0){
-
-        alert(
-            'Вес модели должен быть больше 0.'
-        );
-
-        return;
+        }
 
     }
 
+    const finalNotes = notes ? `${notes}\n\n${printTimeStr}` : printTimeStr;
 
-    if(weight > spool.weight){
+    const spoolNamesSummary =
+        usedMaterials.map(m => `${m.spoolName} (${m.weight}г)`).join(', ');
 
-        alert(
-            'Недостаточно пластика в катушке.'
-        );
+    const allColors = usedMaterials.map(m => m.color || '#888888').join(',');
 
-        return;
-
-    }
-
-
-    const materialCost =
-        weight *
-        (
-            spool.price /
-            (spool.initWeight || 1000)
-        );
-
-
-    const electricity =
-        time * ELEC;
-
-
-    const amortization =
-        time * AMORT;
-
-
-    const cost =
-        materialCost +
-        electricity +
-        amortization;
-
-
-    const newWeight =
-        spool.weight -
-        weight;
-
-
-    const spoolUpdate =
-        await db
-            .from('spools')
-            .update({
-
-                weight:newWeight
-
-            })
-            .eq(
-                'id',
-                spool.id
-            )
-            .eq(
-                'user_id',
-                currentUser.id
-            );
-
-
-    if(spoolUpdate.error){
-
-        alert(
-            'Ошибка обновления катушки:\n' +
-            spoolUpdate.error.message
-        );
-
-        return;
-
-    }
-
+    const primarySpoolId =
+        usedMaterials[0].spoolId;
 
     const historyRow = {
 
         name,
 
-        weight,
+        weight: totalWeight,
 
         cost,
 
-        profit:0,
+        profit: 0,
 
-        date:
-            new Date()
-                .toLocaleDateString(
-                    'ru-RU'
-                ),
+        date: new Date().toLocaleDateString('ru-RU'),
 
-        spool_name:
-            spool.name,
+        spool_name: spoolNamesSummary,
 
-        color:
-            spool.color,
+        color: allColors,
 
-        spool_id:
-            spool.id,
+        spool_id: primarySpoolId,
 
-        notes:
-            notes || null,
+        notes: finalNotes,
 
-        print_time:
-            printTimeStr,
-
-        user_id:
-            currentUser.id
+        user_id: currentUser.id
 
     };
-
 
     const historyResult =
         await db
@@ -3345,36 +3314,13 @@ async function saveOrder(){
             .select('id')
             .single();
 
-
     if(historyResult.error){
 
-        await db
-            .from('spools')
-            .update({
-
-                weight:
-                    spool.weight
-
-            })
-            .eq(
-                'id',
-                spool.id
-            )
-            .eq(
-                'user_id',
-                currentUser.id
-            );
-
-
-        alert(
-            'Ошибка сохранения истории:\n' +
-            historyResult.error.message
-        );
+        alert('Ошибка сохранения истории:\n' + historyResult.error.message);
 
         return;
 
     }
-
 
     if(photoFile){
 
@@ -3421,20 +3367,11 @@ async function saveOrder(){
 
     }
 
+    document.getElementById('model').value = 'Деталь';
 
-    document
-        .getElementById('model')
-        .value =
-            'Деталь';
-
-
-    document
-        .getElementById('calc-notes')
-        .value = '';
-
+    document.getElementById('calc-notes').value = '';
 
     resetCalcPhoto();
-
 
     await loadData();
 
@@ -3507,6 +3444,18 @@ function openHistory(id){
 
     }
 
+    const colorsList = color.split(',');
+    const colorDotsHtml = colorsList
+        .map(c => `<span class="color-dot" style="background:${esc(c.trim())};margin-left:4px;margin-right:0;"></span>`)
+        .join('');
+
+    const rawNotes = item.notes || '';
+    const timeMatch = rawNotes.match(/⏱️\s*Время печати:\s*([^\n]+)/);
+    const printTimeText = timeMatch ? timeMatch[1].trim() : '';
+    const cleanNotes = rawNotes
+        .replace(/\n*⏱️\s*Время печати:\s*[^\n]+/g, '')
+        .trim();
+
 
     document
         .getElementById(
@@ -3564,25 +3513,6 @@ function openHistory(id){
         </div>
 
 
-        ${
-            item.printTime
-            ? `
-                <div class="detail-row">
-
-                    <span class="detail-label">
-                        Время печати
-                    </span>
-
-                    <span class="detail-value">
-                        ⏱️ ${esc(item.printTime)}
-                    </span>
-
-                </div>
-            `
-            : ''
-        }
-
-
         <div class="detail-row">
 
             <span class="detail-label">
@@ -3594,6 +3524,25 @@ function openHistory(id){
             </span>
 
         </div>
+
+
+        ${
+            printTimeText
+            ? `
+                <div class="detail-row">
+
+                    <span class="detail-label">
+                        Время печати
+                    </span>
+
+                    <span class="detail-value">
+                        ${esc(printTimeText)}
+                    </span>
+
+                </div>
+            `
+            : ''
+        }
 
 
         <div class="detail-row">
@@ -3615,15 +3564,9 @@ function openHistory(id){
                 Цвет
             </span>
 
-            <span class="detail-value">
+            <span class="detail-value" style="display:flex; align-items:center; justify-content:flex-end;">
 
-                <span
-                    class="color-dot"
-                    style="
-                        background:${esc(color)};
-                        margin-right:0;
-                    ">
-                </span>
+                ${colorDotsHtml}
 
             </span>
 
@@ -3631,10 +3574,10 @@ function openHistory(id){
 
 
         ${
-            item.notes
+            cleanNotes
             ? `
                 <div class="detail-notes">
-                    📝 ${esc(item.notes)}
+                    📝 ${esc(cleanNotes)}
                 </div>
             `
             : `
@@ -3701,6 +3644,82 @@ function closeHistoryModal(event){
    EDIT HISTORY
 ========================================================= */
 
+function recalcHistoryEditCost(){
+
+    const weightInput =
+        document.getElementById(
+            'history-edit-weight'
+        );
+
+    const costInput =
+        document.getElementById(
+            'history-edit-cost'
+        );
+
+    const notesInput =
+        document.getElementById(
+            'history-edit-notes'
+        );
+
+    if(!weightInput || !costInput){
+
+        return;
+
+    }
+
+    const origWeight =
+        Number(weightInput.dataset.origWeight) || 0;
+
+    const origCost =
+        Number(costInput.dataset.origCost) || 0;
+
+    const newWeight =
+        Number(weightInput.value) || 0;
+
+    if(newWeight <= 0){
+
+        costInput.value = '0.00';
+
+        return;
+
+    }
+
+    const notesText =
+        notesInput ? notesInput.value : '';
+
+    const timeMatch =
+        notesText.match(/⏱️\s*Время печати:\s*(\d+)\s*ч\s*(\d+)\s*мин/);
+
+    const hours =
+        timeMatch ? Number(timeMatch[1]) || 0 : 0;
+
+    const minutes =
+        timeMatch ? Number(timeMatch[2]) || 0 : 0;
+
+    const printOverhead =
+        (hours + minutes / 60) * (ELEC + AMORT);
+
+    let recalculatedCost = origCost;
+
+    if(origWeight > 0){
+
+        const origMaterialCost =
+            Math.max(0, origCost - printOverhead);
+
+        const newMaterialCost =
+            origMaterialCost * (newWeight / origWeight);
+
+        recalculatedCost =
+            newMaterialCost + printOverhead;
+
+    }
+
+    costInput.value =
+        recalculatedCost.toFixed(2);
+
+}
+
+
 function editHistory(id){
 
     const item =
@@ -3737,20 +3756,28 @@ function editHistory(id){
             item.name;
 
 
-    document
-        .getElementById(
+    const editWeightEl =
+        document.getElementById(
             'history-edit-weight'
-        )
-        .value =
-            item.weight;
+        );
+
+    editWeightEl.value =
+        item.weight;
+
+    editWeightEl.dataset.origWeight =
+        String(item.weight);
 
 
-    document
-        .getElementById(
+    const editCostEl =
+        document.getElementById(
             'history-edit-cost'
-        )
-        .value =
-            item.cost;
+        );
+
+    editCostEl.value =
+        item.cost;
+
+    editCostEl.dataset.origCost =
+        String(item.cost);
 
 
     document
@@ -4498,86 +4525,44 @@ function showPage(page){
 
 function update(){
 
-    /* =====================================================
-       SUMMARY
-    ===================================================== */
+const summary = document.getElementById('summary');
 
-    const summary =
-        document
-            .getElementById('summary');
+if (!spools.length) {
+    summary.innerHTML =
+        '<div class="empty-state">' +
+            '<div class="empty-state-icon">🧵</div>' +
+            'У вас пока нет активных катушек.' +
+        '</div>';
+} else {
+    summary.innerHTML = spools.map(function(s) {
+        let warningBadge = '';
+        if (s.weight < 50) {
+            warningBadge = '<span style="display: inline-flex; align-items: center; margin-left: 6px;" title="Критический остаток (< 50 г)"><svg width="16" height="16" viewBox="0 0 24 24" fill="#ff4d4f"><path d="M12 2L1 21h22L12 2zm0 3.99L19.53 19H4.47L12 5.99zM11 10h2v5h-2v-5zm0 6h2v2h-2v-2z"/></svg></span>';
+        } else if (s.weight <= 150) {
+            warningBadge = '<span style="display: inline-flex; align-items: center; margin-left: 6px;" title="Низкий остаток (< 150 г)"><svg width="16" height="16" viewBox="0 0 24 24" fill="#faad14"><path d="M12 2L1 21h22L12 2zm0 3.99L19.53 19H4.47L12 5.99zM11 10h2v5h-2v-5zm0 6h2v2h-2v-2z"/></svg></span>';
+        }
+        return `
+            <div style="
+                padding: 8px 0;
+                border-bottom: 1px solid #2a2a2a;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+            ">
+                <div style="display: flex; align-items: center;">
+                    <span class="color-dot" style="background: ${esc(s.color || '#888888')}"></span>
+                    <b>${esc(s.name)}</b>
+                    ${warningBadge}
+                </div>
 
+                <span style="color: #aaa; font-size: 14px;">
+                    ${s.weight} г
+                </span>
+            </div>
+        `;
+    }).join('');
+}
 
-    if(!spools.length){
-
-        summary.innerHTML =
-            '<div class="empty-state">' +
-
-                '<div class="empty-state-icon">' +
-                    '🧵' +
-                '</div>' +
-
-                'У вас пока нет активных катушек.' +
-
-            '</div>';
-
-    }else{
-
-        summary.innerHTML =
-            spools
-                .map(function(s){
-
-                    return `
-
-                        <div
-                            style="
-                                padding:8px 0;
-                                border-bottom:1px solid #2a2a2a;
-                                display:flex;
-                                align-items:center;
-                                justify-content:space-between;
-                            ">
-
-                            <div>
-
-                                <span
-                                    class="color-dot"
-                                    style="
-                                        background:${esc(
-                                            s.color ||
-                                            '#888888'
-                                        )}">
-                                </span>
-
-                                <b>
-                                    ${esc(s.name)}
-                                </b>
-
-                            </div>
-
-
-                            <span
-                                style="
-                                    color:#aaa;
-                                    font-size:14px;
-                                ">
-
-                                ${s.weight} г
-
-                            </span>
-
-                        </div>
-
-                    `;
-
-                })
-                .join('');
-
-    }
-
-
-    /* =====================================================
-       TOTAL PRINTED
-    ===================================================== */
 
     const total =
         history.reduce(
@@ -4601,10 +4586,6 @@ function update(){
             ' г';
 
 
-    /* =====================================================
-       PROFIT
-    ===================================================== */
-
     const profit =
         history.reduce(
             function(sum,x){
@@ -4626,10 +4607,6 @@ function update(){
             profit.toFixed(2) +
             ' €';
 
-
-    /* =====================================================
-       SPOOLS
-    ===================================================== */
 
     const spoolsListEl =
         document.getElementById(
@@ -4772,10 +4749,6 @@ function update(){
     }
 
 
-    /* =====================================================
-       HISTORY
-    ===================================================== */
-
     const historyElement =
         document
             .getElementById(
@@ -4859,107 +4832,90 @@ function update(){
 
                 return `
 
-                    <div
-                        class="history"
-                        onclick="openHistory(${h.id})">
+    <div
+        class="history"
+        onclick="openHistory(${h.id})">
 
 
-                        <button
-                            class="delete"
-                            onclick="
-                                event.stopPropagation();
-                                deleteHistory(${h.id});
-                            ">
+        <button
+            class="delete"
+            onclick="
+                event.stopPropagation();
+                deleteHistory(${h.id});
+            ">
 
-                            🗑️
+            🗑️
 
-                        </button>
-
-
-                        <button
-                            class="edit"
-                            onclick="
-                                event.stopPropagation();
-                                editHistory(${h.id});
-                            ">
-
-                            ✏️
-
-                        </button>
+        </button>
 
 
-                        <div class="history-title">
+        <button
+            class="edit"
+            onclick="
+                event.stopPropagation();
+                editHistory(${h.id});
+            ">
 
-                            ${esc(h.name)}
+            ✏️
 
-
-                            <span
-                                class="history-date">
-
-                                ${esc(h.date)}
-
-                            </span>
-
-                        </div>
+        </button>
 
 
-                        <div class="history-info">
+        <div class="history-title">
 
-                            ⚖️
-                            ${Number(h.weight).toFixed(1)}
-                            г
-
-                            ·
-
-                            💰
-                            ${Number(h.cost).toFixed(2)}
-                            €
-
-                        </div>
+            ${esc(h.name)}
 
 
-                        <div class="history-color">
+            <span
+                class="history-date">
 
-                            <span
-                                class="color-dot"
-                                style="
-                                    background:${esc(color)}
-                                ">
-                            </span>
+                ${esc(h.date)}
 
+            </span>
 
-                            ${
-                                spoolName
-                                ? esc(spoolName)
-                                : 'Цвет не указан'
-                            }
-
-                        </div>
+        </div>
 
 
-                        ${
-                            h.notes
-                            ? `
-                                <div class="history-notes">
+        <div class="history-info">
 
-                                    📝
-                                    ${esc(h.notes)}
+            ⚖️
+            ${Number(h.weight).toFixed(1)}
+            г
 
-                                </div>
-                            `
-                            : ''
-                        }
+            ·
+
+            💰
+            ${Number(h.cost).toFixed(2)}
+            €
+
+        </div>
 
 
-                        <div class="history-open">
+        <div class="history-color">
 
-                            Нажмите, чтобы открыть запись →
+            ${
+                color.split(',').map(c => `<span class="color-dot" style="background:${esc(c.trim())}"></span>`).join('')
+            }
 
-                        </div>
 
-                    </div>
+            ${
+                spoolName
+                ? esc(spoolName)
+                : 'Цвет не указан'
+            }
 
-                `;
+        </div>
+
+
+        <div class="history-open">
+
+            Нажмите, чтобы открыть запись →
+
+        </div>
+
+    </div>
+
+`;
 
             })
             .join('');
@@ -5047,6 +5003,18 @@ document.addEventListener(
 
     }
 );
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+        navigator.serviceWorker.register('./sw.js')
+            .then(function(reg) {
+                console.log('SW зарегистрирован:', reg.scope);
+            })
+            .catch(function(err) {
+                console.error('Ошибка SW:', err);
+            });
+    });
+}
 
 </script>
 
