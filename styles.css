@@ -109,16 +109,17 @@ button {
 .brand {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 0 6px 26px;
+  justify-content: center;
+  padding: 6px 4px 28px;
   text-decoration: none;
   color: var(--ink);
 }
 
 .brand img {
-  height: 44px;
-  width: auto;
-  max-width: 195px;
+  height: auto;
+  max-height: 76px;
+  width: 100%;
+  max-width: 215px;
   object-fit: contain;
   display: block;
 }
@@ -269,10 +270,10 @@ button {
 }
 
 .mobile-brand img {
-  height: 34px;
-  width: auto;
-  object-fit: contain;
-}
+    max-height: 46px;
+    max-width: 155px;
+    width: auto;
+  }
 
 .breadcrumb {
   font-size: 12px;
