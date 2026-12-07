@@ -270,10 +270,14 @@ button {
 }
 
 .mobile-brand img {
-    max-height: 75px;
-    max-width: 155px;
+    height: auto;
+    max-height: 52px;
+    max-width: 170px;
     width: auto;
+    object-fit: contain;
+    display: block;
   }
+}
 
 .breadcrumb {
   font-size: 12px;
@@ -1037,8 +1041,8 @@ button {
     margin-left: 0;
   }
   .topbar {
-    padding: 0 16px;
-    height: 58px;
+    padding: 0 14px;
+    height: 68px;
   }
   .breadcrumb,
   .today-label {
