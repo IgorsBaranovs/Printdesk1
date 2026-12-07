@@ -1,4 +1,4 @@
-const CACHE_NAME = 'printdesk-lamb-v1';
+const CACHE_NAME = 'printdesk-lamb-v2';
 const STATIC_ASSETS = [
   './',
   './index.html',
